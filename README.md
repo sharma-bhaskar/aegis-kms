@@ -8,11 +8,15 @@
 
 *Identity, audit, and real-time control for an era when LLM agents call your sign / encrypt APIs.*
 
+An open-source, Apache-2.0 control plane for **AI agent security and secrets management**: per-agent
+identity, anomaly detection and a fleet kill-switch, in front of **AWS KMS, GCP Cloud KMS, Azure Key
+Vault, HashiCorp Vault Transit** or a software root of trust. Written in Scala 3.
+
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg?style=flat-square)](LICENSE)
 [![Status](https://img.shields.io/badge/status-pre--alpha-orange.svg?style=flat-square)](https://sharma-bhaskar.github.io/aegis-kms/about/status/)
 [![Release](https://img.shields.io/github/v/release/sharma-bhaskar/aegis-kms?include_prereleases&label=release&style=flat-square)](https://github.com/sharma-bhaskar/aegis-kms/releases)
 [![CI](https://img.shields.io/github/actions/workflow/status/sharma-bhaskar/aegis-kms/ci.yml?branch=main&label=CI&style=flat-square)](https://github.com/sharma-bhaskar/aegis-kms/actions/workflows/ci.yml)
-[![Docs](https://img.shields.io/badge/docs-aegiskms.dev-black?style=flat-square)](https://sharma-bhaskar.github.io/aegis-kms/)
+[![Docs](https://img.shields.io/badge/docs-github.io-black?style=flat-square)](https://sharma-bhaskar.github.io/aegis-kms/)
 
 [Documentation](https://sharma-bhaskar.github.io/aegis-kms/) ·
 [Quickstart](https://sharma-bhaskar.github.io/aegis-kms/getting-started/quickstart/) ·
@@ -24,21 +28,20 @@
 
 ---
 
-> **Pre-alpha.** Latest release **v0.2.1**; `main` is ahead with the v0.3.0 work listed below.
+> **Pre-alpha.** Latest release **v0.3.0**.
 >
 > **Shipped and end-to-end:** the full crypto surface (sign / verify · encrypt / decrypt · wrap /
-> unwrap · rotate · compromise) on REST + CLI + SDK · JWT + OIDC auth · Postgres / MySQL / SQLite
-> journals · Prometheus + OpenTelemetry · OpenAPI at `/docs/` · and the wedge itself — 6 anomaly
-> detectors and a honey-key trip wire feeding a risk scorer, decision adapter, and auto-responder,
-> plus agent-token issuance, Redis-backed JWT revocation, SIEM / Kafka / NATS audit fan-out, and a
-> read-only LLM advisor.
+> unwrap · rotate · compromise) on REST + CLI + SDK · multi-cloud root of trust (AWS KMS, GCP Cloud
+> KMS, Azure Key Vault, Vault Transit, JCE software) · JWT + OIDC auth · Postgres / MySQL / SQLite
+> journals · Prometheus + OpenTelemetry · OpenAPI at `/docs/` · Helm chart · and the wedge itself —
+> 6 anomaly detectors and a honey-key trip wire feeding a risk scorer, decision adapter, and
+> auto-responder, plus agent-token issuance, agent registry, fleet kill-switch with step-up
+> authentication, Redis-backed JWT revocation, SIEM / Kafka / NATS audit fan-out, and a read-only
+> LLM advisor.
 >
-> **On `main`, not yet released:** agent registry + fleet kill-switch + step-up authentication,
-> a JCE software root-of-trust (real crypto, no cloud account), working SDK clients, and a
-> production boot preflight.
->
-> **Next:** multi-cloud root-of-trust (GCP / Azure / Vault) and a Helm chart in v0.3.0; the KMIP
-> wire plane and MCP-native server in v0.4.0.
+> **Next:** the KMIP wire plane and MCP-native server in v0.4.0. The GCP, Azure and Vault adapters
+> and the Helm chart have not yet been exercised against live infrastructure — help there is very
+> welcome.
 > [Per-capability status →](https://sharma-bhaskar.github.io/aegis-kms/about/status/)
 
 ## 🤔 Why Aegis exists
@@ -79,7 +82,7 @@ flowchart LR
         Registry --> Kill["Kill-switch"]
     end
 
-    KS -->|"sign / encrypt / wrap"| RoT[("Root of Trust<br/>AWS KMS · software")]
+    KS -->|"sign / encrypt / wrap"| RoT[("Root of Trust<br/>AWS · GCP · Azure · Vault · software")]
     Auto -.->|"revoke / deny / alert"| Agent
     Kill -.->|"revoke whole fleet"| Agent
     Human -.->|"list agents · pull kill-switch"| Registry
@@ -94,7 +97,7 @@ describe a key the journal doesn't have.
 
 | | |
 |---|---|
-| 🔑 **Full crypto surface** | sign / verify · encrypt / decrypt (AAD) · wrap / unwrap · rotate · compromise — REST + CLI, backed by AWS KMS or a JCE software root of trust |
+| 🔑 **Full crypto surface** | sign / verify · encrypt / decrypt (AAD) · wrap / unwrap · rotate · compromise — REST + CLI, backed by AWS KMS, GCP Cloud KMS, Azure Key Vault, Vault Transit, or a JCE software root of trust |
 | 🪪 **Per-agent identity** | every call resolves to a `Principal.Agent` with issuing human, scope, and TTL; JWT (HS256) + OIDC / JWKS |
 | 📇 **Agent registry** | `GET /v1/agents` — who spawned what, its scopes, expiry, last activity, and whether it's still live |
 | 🛑 **Fleet kill-switch** | `POST /v1/agents/revoke` — stop every agent an operator ever spawned in one call, step-up gated |
@@ -240,8 +243,7 @@ embed in any JVM app; server-tier modules add the actor system, HTTP, and proces
 
 ## 🗺️ Status
 
-**v0.2.1** is the latest release. `main` is ahead — the v0.3.0 governance work has landed but is
-not yet tagged.
+**v0.3.0** is the latest release. Next up: v0.4.0 (KMIP wire plane + MCP-native server).
 
 <details>
 <summary>Per-release breakdown</summary>
@@ -252,14 +254,12 @@ not yet tagged.
 - **v0.2.0** — risk scorer, decision adapter, auto-responder, honey keys; agent-token
   issuance + OIDC / JWKS; Redis JWT revocation; role-based policy engine; Postgres audit table +
   `GET /v1/audit`; SIEM / Kafka / NATS audit fan-out; MySQL + SQLite journals.
-- **v0.2.1** *(latest release)* — read-only LLM advisor: deterministic `advisor scan` triage,
+- **v0.2.1** — read-only LLM advisor: deterministic `advisor scan` triage,
   `advisor explain` agent timeline, pluggable Anthropic / OpenAI / Ollama narration.
-- **v0.2.2** *(on `main`)* — working SDK clients (both previously threw on their only entry
-  point); production boot preflight that refuses dev-grade settings on a public bind.
-- **v0.3.0** *(in progress on `main`)* — JCE software root-of-trust (real crypto, no cloud
-  account); agent registry (`GET /v1/agents`); fleet kill-switch (`POST /v1/agents/revoke`);
-  step-up authentication. Still open: GCP / Azure / Vault adapters, Helm chart,
-  time-windowed access policies.
+- **v0.3.0** *(latest release)* — multi-cloud root of trust (GCP Cloud KMS, Azure Key Vault,
+  Vault Transit, JCE software); agent registry (`GET /v1/agents`); fleet kill-switch
+  (`POST /v1/agents/revoke`); step-up authentication; Helm chart; working SDK clients and a
+  production boot preflight (the v0.2.2 items, shipped here).
 - **v0.4.0** — KMIP wire plane + MCP-native server.
 
 Full detail → [ROADMAP.md](ROADMAP.md) ·
@@ -295,3 +295,12 @@ Deploying for real? Two settings worth knowing:
 ## 📄 License
 
 Apache-2.0 — see [LICENSE](LICENSE).
+
+---
+
+<div align="center">
+
+If Aegis is useful to you or you think agent-aware key management matters, a ⭐ helps others find it.
+Questions and ideas are welcome in [Discussions](https://github.com/sharma-bhaskar/aegis-kms/discussions).
+
+</div>
